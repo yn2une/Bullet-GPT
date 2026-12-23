@@ -19,7 +19,14 @@ class TextDataset:
 
         data = self.train_ids if split == "train" else self.val_ids
         idx = torch.randint(len(data) - block_size, (batch_size,))
-        x = torch.stack([data[i : i + block_size] for i in idx])
-        y = torch.stack([data[i + 1 : i + 1 + block_size] for i in idx])
+        offset = torch.arange(block_size)
+
+        indices = idx.unsqueeze(1) + offset
+
+        x = data[indices]
+        y = data[indices + 1]
+        # 这里做了一个优化 之前为了方便理解用的for循环 每一轮引用get_batch的时候
+        # 都要重新做一次切片 取样 现在直接利用广播机制 相当于把cpu的循环操作交给
+        # 底层张量算子批量完成
 
         return x, y
