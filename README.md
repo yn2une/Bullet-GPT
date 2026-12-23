@@ -47,9 +47,9 @@ Currently, the most basic CharTokenizer is used. A more efficient tokenizer will
 
 ### 3. 训练与断点续训 Train and resume
 
-如果想复现baseline，请将 `bullet_gpt/config.py` 中的值设置为与下表一致。使用以下命令启动一次全新的运行：
+如果想复现baseline，可以先对照一下[实验记录](experiments/README.md)里的配置，再运行下面的命令。
 
-For the baseline, set the values in `bullet_gpt/config.py` to match the table below. Start a fresh run with:
+To reproduce the baseline, check the settings in our [experiment notes](experiments/README.md), then run:
 
 ```powershell
 python train.py --max_iters 10000
@@ -89,9 +89,10 @@ And Hath goody wound:
 And lap-filly sitter me.
 ```
 
-### 5. 写入训练日志 Plot a training log
+### 5. 绘制训练曲线 Plot training curves
 
 这一部分完全由ChatGPT负责完成。
+
 This part was completed entirely by ChatGPT.
 
 ```powershell
@@ -99,7 +100,9 @@ python -m pip install -r requirements-dev.txt
 python scripts/plot_metrics.py --log logs/baseline.csv
 ```
 
-Pass the actual CSV path if it differs. The script reads `step,train_loss,val_loss,tokens_per_sec`. It writes both PNGs to `assets/` by default. Use `--out plots` to keep the baseline images intact.
+默认生成的两张图都在 `assets/` 下。如果想换个目录，可以加上 `--out plots`。
+
+The script saves both plots in `assets/` by default. Use `--out plots` to save them elsewhere.
 
 ## Code map
 
