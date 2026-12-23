@@ -74,7 +74,6 @@ def main():
         start_step = 0
 
     num_params = sum(p.numel() for p in model.parameters())
-    logger = CSVLogger(path="logs/baseline.csv", resume=args.resume is not None)
     dataset = TextDataset(text, tokenizer)
 
     print(f"Model parameters:{num_params:,}")
@@ -85,7 +84,10 @@ def main():
             f"max_iters ({train_config.max_iters}) must be greater "
             f"than start_step ({start_step})"
         )
-
+    logger = CSVLogger(
+        path="logs/baseline.csv",
+        resume_step=start_step if args.resume is not None else None,
+    )
     if device.type == "cuda":
         torch.cuda.synchronize(device)
         torch.cuda.reset_peak_memory_stats(device)
