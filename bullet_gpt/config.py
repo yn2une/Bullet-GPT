@@ -20,9 +20,9 @@ class GPTConfig:
 
 @dataclass
 class TrainConfig:
-    batch_size: int = 4
+    batch_size: int = 256
     learning_rate: float = 3e-4
-    max_iters: int = 1000
-    eval_interval: int = 10
-    eval_iters: int = 100
+    max_iters: int = 10000
+    eval_interval: int = 100
+    eval_iters: int = 20
     save_interval: int = 200

@@ -1,10 +1,12 @@
 import argparse
+import time
 
 import torch
 
 from bullet_gpt.checkpoint import resume_training, save_checkpoint
 from bullet_gpt.config import GPTConfig, TrainConfig
 from bullet_gpt.data import TextDataset
+from bullet_gpt.logger import CSVLogger
 from bullet_gpt.model import BulletGPT
 from bullet_gpt.tokenizer import CharTokenizer
 
@@ -72,7 +74,7 @@ def main():
         start_step = 0
 
     num_params = sum(p.numel() for p in model.parameters())
-
+    logger = CSVLogger(path="logs/baseline.csv", resume=args.resume is not None)
     dataset = TextDataset(text, tokenizer)
 
     print(f"Model parameters:{num_params:,}")
@@ -83,6 +85,15 @@ def main():
             f"max_iters ({train_config.max_iters}) must be greater "
             f"than start_step ({start_step})"
         )
+
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+        torch.cuda.reset_peak_memory_stats(device)
+    interval_start = time.perf_counter()
+    # 表示当前统计区间的开始时间
+    interval_tokens = 0
+    # 当前统计区间内处理的token总数
+
     for step in range(start_step, train_config.max_iters):
         x, y = dataset.get_batch(
             "train", train_config.batch_size, model.config.block_size
@@ -94,13 +105,26 @@ def main():
         _, loss = model(x, y)
         loss.backward()
         optimizer.step()
+        interval_tokens += x.numel()
 
         if (step + 1) % train_config.eval_interval == 0:
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+
+            elapsed = time.perf_counter() - interval_start
+            tokens_per_sec = interval_tokens / elapsed
             losses = estimate_loss(model, dataset, device, train_config)
             print(
                 f"step{step + 1} | "
                 f"train loss {losses['train']:.4f}| "
-                f"val loss {losses['val']:.4f}"
+                f"val loss {losses['val']:.4f} | "
+                f"{tokens_per_sec:8.2f} tokens/s"
+            )
+            logger.log(
+                step=step + 1,
+                train_loss=losses["train"],
+                val_loss=losses["val"],
+                tokens_per_sec=tokens_per_sec,
             )
         if (
             step + 1
@@ -113,6 +137,15 @@ def main():
                 path="checkpoints/latest.pt",
                 train_config=train_config,
             )
+        if (step + 1) % train_config.eval_interval == 0:
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+
+            interval_start = time.perf_counter()
+            interval_tokens = 0
+    if device.type == "cuda":
+        peak_memory = torch.cuda.max_memory_allocated(device)
+        print(f"Peak GPU Memory: {peak_memory / 1024**2:.2f} MiB")
 
 
 if __name__ == "__main__":
