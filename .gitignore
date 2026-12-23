@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Development tools
+.ruff_cache/
+.pytest_cache/
+
+# Model checkpoints
+checkpoints/
+*.pt
+*.pth
+
+# Training data
+data/*.txt
+
+# Training logs
+logs/
+runs/
+wandb/
+
+# Local environment
+.env
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+#IDE
+.vscode/
+
